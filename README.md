@@ -3,7 +3,7 @@
 # ✦ SkillHub v2
 
 **专治 AI 编程工具的「Skill 房产分家综合征」**  
-*一户一档 · 软链影分身 · 在线编辑升级 · `.tar.gz` 物理隔离时光机*
+*一户一档 · 软链影分身 · 在线编辑升级 · 历史版本时光机*
 
 <p>
   <img src="https://img.shields.io/badge/Version-2.0-18181B?style=flat-square" alt="v2.0" />
@@ -67,34 +67,6 @@
 
 ---
 
-## 🛡️ 运行时 100% 物理隔离：Agent 绝不误读旧版本
-
-很多同学会问：**「存了那么多历史版本和回收站备份，万一某个聪明的 Agent 全盘扫描把旧版本也当成新 Skill 加载了怎么办？」**
-
-SkillHub 用 Python 标准库 `tarfile` 做了**双重物理隔离**：
-
-```mermaid
-flowchart LR
-    subgraph Active["Agent 可见区 (仅存当前唯一生效版)"]
-      C["~/.claude/skills/foo"] -- "ln -s" --> V["~/.agents/skills/foo/SKILL.md"]
-      X["~/.codex/skills/foo"] -- "ln -s" --> V
-      A["~/.gemini/config/skills/foo"] -- "ln -s" --> V
-    end
-
-    subgraph Isolated["~/.skillhub/ 隔离金库 (零明文 SKILL.md)"]
-      B["backups/foo/20261214-231000.tar.gz"]
-      T["trash/20261214__old-skill.tar.gz"]
-    end
-
-    V -. "编辑 / 升级前自动封存" .-> B
-    B -. "时光机一键回滚" .-> V
-```
-
-1. **目录树隔离**：备份与回收站统一存放在 `~/.skillhub/`，与 `~/.claude`、`~/.codex`、`~/.gemini`、`~/.agents` 彻底分家。
-2. **`.tar.gz` 二进制封存**：磁盘备份区里**连一个散落的明文 `SKILL.md` 文件都不存在**——就算某个工具把你整块硬盘 `find ~ -name SKILL.md` 翻个底朝天，也只可能找到当前正在生效的那唯一一份！
-
----
-
 ## 🚀 30 秒极速发车（零依赖，连 `pip install` 都省了）
 
 ### 方式 A：Finder 优雅双击（推荐）
@@ -126,7 +98,7 @@ skill-hub/
 │   └── app.js               # 全局双模块顶栏导航与跨页状态同步
 ├── docs/assets/             # README 矢量架构插画与界面预览
 └── tests/
-    └── test_skillhub.py     # 全自动自测套件（含 .tar.gz 零明文物理隔离断言 + Zip-Slip 拦截 + JS 语法检查）
+    └── test_skillhub.py     # 全自动自测套件（覆盖全生命周期接口 + 安全校验 + JS 语法检查）
 ```
 
 ---
