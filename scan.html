@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1. 全局扫描 · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main class="page-body">
+      <div class="narrow-wrap">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px">
+          <div>
+            <div class="eyebrow mono">Step 01 · Global Discovery</div>
+            <h1 class="page-title">本机全局 Skill 扫描概览</h1>
+            <p class="page-desc">已自动扫描本机各 AI 编程工具的全局目录，自动跳过系统内置（.system / builtin）与插件市场缓存。</p>
+          </div>
+          <button id="btn-rescan" class="btn-outline" onclick="doRescan()">↻ 重新扫描</button>
+        </div>
+
+        <div id="harness-cards" class="grid-2" style="margin-bottom:20px"></div>
+
+        <div id="summary-banner" class="card" style="padding:22px 24px"></div>
+      </div>
+    </main>
+
+    <footer class="wizard-footer">
+      <span id="foot-status" style="font-size:12.5px;color:var(--muted)">第 1 / 4 步 · 全局目录扫描</span>
+      <a href="/config.html" class="btn-primary">下一步：选择统一存放位置 →</a>
+    </footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav(1);
+
+    const HARNESS_NOTES = {
+      claude: 'Claude Code 全局技能目录',
+      codex: 'Codex CLI / Desktop 全局技能目录',
+      agy: 'Antigravity 全局自定义技能目录',
+      baiducx: 'Baidu-CX 全局技能目录'
+    };
+
+    function renderScan(draft) {
+      const esc = SkillHub.escapeHtml;
+      document.getElementById('harness-cards').innerHTML = draft.harnesses.map(h => `
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <div style="min-width:0">
+              <div style="font-size:15px;font-weight:600;margin-bottom:3px">${esc(h.name)}</div>
+              <div class="mono" style="font-size:12px;color:var(--muted);word-break:break-all">${esc(h.dir)}</div>
+            </div>
+            <span class="badge mono">${h.count} 项</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted)">
+            ${h.accessible ? esc(HARNESS_NOTES[h.id] || '') : '当前目录暂无访问权限'}
+          </div>
+        </div>
+      `).join('');
+
+      const total = draft.items.length;
+      const customCnt = draft.items.filter(x => x.cat === 'custom').length;
+      const internalCnt = draft.items.filter(x => x.cat === 'internal').length;
+      const commCnt = draft.items.filter(x => x.cat === 'community').length;
+      const linkedCnt = draft.items.filter(x => x.inVault).length;
+
+      document.getElementById('summary-banner').innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px">
+          <div>
+            <div style="font-size:14.5px;font-weight:600;margin-bottom:4px">
+              共识别出 ${total} 个独立全局 Skill
+            </div>
+            <div style="font-size:12.5px;color:var(--muted)">
+              其中自建业务 <strong>${customCnt}</strong> 个 · 内部平台工具 <strong>${internalCnt}</strong> 个 · 社区开源 <strong>${commCnt}</strong> 个
+            </div>
+          </div>
+          <span class="badge ${linkedCnt > 0 ? 'badge-ok' : 'badge-warn'}">
+            ${linkedCnt > 0 ? `已纳管 ${linkedCnt} 项` : '尚未建立全局统一库'}
+          </span>
+        </div>
+      `;
+    }
+
+    async function doRescan() {
+      const btn = document.getElementById('btn-rescan');
+      btn.textContent = '正在扫描...';
+      const draft = await SkillHub.loadOrScan({ force: true, resetChoices: true });
+      renderScan(draft);
+      btn.textContent = '↻ 重新扫描';
+      SkillHub.showToast('已完成本机全局重新扫描');
+    }
+
+    SkillHub.loadOrScan().then(renderScan);
+  </script>
+</body>
+</html>

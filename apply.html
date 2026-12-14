@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4. 确认生效 · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main id="main-area" class="page-body"></main>
+
+    <footer id="foot-area" class="wizard-footer"></footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav(4);
+
+    let draft = null;
+    let plan = null;
+    let showRawCmds = false;
+    let appliedResult = null;
+
+    function buildPayload(dryRun) {
+      return {
+        vault: draft.vault,
+        dryRun,
+        items: draft.items.map(it => ({
+          slug: it.slug,
+          managed: it.managed,
+          chosen: it.chosen,
+          targets: it.targets
+        }))
+      };
+    }
+
+    function hName(hid) {
+      const h = draft.harnesses.find(x => x.id === hid);
+      return h ? h.name : hid;
+    }
+
+    async function loadPlan() {
+      draft = await SkillHub.loadOrScan();
+      const res = await fetch('/api/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload(true))
+      });
+      plan = await res.json();
+      render();
+    }
+
+    async function confirmExecute() {
+      const btn = document.getElementById('btn-exec');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '正在执行移动与创建软链...';
+      }
+      const res = await fetch('/api/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload(false))
+      });
+      appliedResult = await res.json();
+      // Refresh draft from disk so subsequent visits reflect live symlinks
+      draft = await SkillHub.loadOrScan({ force: true, resetChoices: true });
+      render();
+    }
+
+    function toggleCmdView() {
+      showRawCmds = !showRawCmds;
+      render();
+    }
+
+    function render() {
+      const esc = SkillHub.escapeHtml;
+      const main = document.getElementById('main-area');
+      const foot = document.getElementById('foot-area');
+
+      if (appliedResult) {
+        const ok = appliedResult.ok;
+        main.innerHTML = `
+          <div class="narrow-wrap" style="text-align:center;padding:32px 0">
+            <span class="badge ${ok ? 'badge-ok' : 'badge-warn'}" style="padding:6px 14px;font-size:12.5px;margin-bottom:14px">
+              ${ok ? '✓ 所有移动与软链接均已生效' : '部分操作提示'}
+            </span>
+            <h1 class="page-title">${ok ? '全局统一库已完成同步' : '已完成执行'}</h1>
+            <p class="page-desc" style="max-width:520px;margin:0 auto 24px">
+              实体文件现统一保存在 <code class="mono" style="color:var(--fg)">${esc(appliedResult.vault)}</code>。
+              本次迁入 <strong>${appliedResult.stats.moved}</strong> 项，新建软链 <strong>${appliedResult.stats.linked}</strong> 条
+              ${appliedResult.backupDir ? `，原重复副本已备份至 <code class="mono">${esc(appliedResult.backupDir)}</code>` : ''}。
+            </p>
+            ${appliedResult.errors && appliedResult.errors.length ? `
+              <div class="card badge-warn" style="padding:14px;margin-bottom:20px;text-align:left;font-size:12.5px">
+                ${appliedResult.errors.map(esc).join('<br/>')}
+              </div>
+            ` : ''}
+            <div style="display:flex;justify-content:center;gap:12px">
+              <a href="/scan.html" class="btn-outline">查看最新全局概览</a>
+              <a href="/organize.html" class="btn-primary">继续调整 Skill</a>
+            </div>
+          </div>
+        `;
+        foot.innerHTML = `<span style="font-size:12.5px;color:var(--muted)">执行完毕</span><span></span>`;
+        return;
+      }
+
+      const managed = draft.items.filter(x => x.managed);
+      const hasCommands = plan && plan.commands && plan.commands.length > 0;
+
+      const humanList = managed.map(it => {
+        const targets = draft.harnesses.filter(h => it.targets[h.id]).map(h => h.name);
+        return `
+          <div style="padding:13px 0;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:13px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="mono" style="font-weight:600">${esc(it.slug)}</span>
+              <span style="font-size:12px;color:var(--muted)">${it.inVault ? '已在统一库' : `从 ${esc(hName(it.chosen))} 迁入`}</span>
+            </div>
+            <div style="font-size:12.5px">
+              <span style="color:var(--muted)">软链至 → </span>
+              <span style="font-weight:500">${esc(targets.join(' · ') || '未勾选目标')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      main.innerHTML = `
+        <div class="narrow-wrap">
+          <div style="margin-bottom:26px">
+            <div class="eyebrow mono">Step 04 · Review & Apply</div>
+            <h1 class="page-title">确认变更并创建软链</h1>
+            <p class="page-desc">执行前会自动将原有重复物理目录备份至 <code class="mono">.skillhub-backups/</code> 快照，不会丢失任何本地文件。</p>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:22px">
+            <div class="card" style="padding:18px;text-align:center">
+              <div class="mono" style="font-size:22px;font-weight:600">${plan.stats.moved}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">迁入统一库 (${esc(draft.vault)})</div>
+            </div>
+            <div class="card" style="padding:18px;text-align:center">
+              <div class="mono" style="font-size:22px;font-weight:600">${plan.stats.linked}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">新建软链接 (ln -s)</div>
+            </div>
+            <div class="card" style="padding:18px;text-align:center">
+              <div class="mono" style="font-size:22px;font-weight:600">${plan.stats.backedUp}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">重复目录安全备份</div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:20px 24px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <span style="font-size:13px;font-weight:600">
+                ${hasCommands ? `即将执行 ${plan.commands.length} 项磁盘操作` : '当前磁盘状态已与所选配置一致（无需变更）'}
+              </span>
+              <button class="filter-pill" style="color:var(--link)" onclick="toggleCmdView()">
+                ${showRawCmds ? '切换为易读摘要' : '查看底层 mv / ln -s 命令'}
+              </button>
+            </div>
+
+            ${showRawCmds ? `
+              <div class="mono" style="padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:12px;color:var(--muted);max-height:280px;overflow-y:auto;line-height:1.7">
+                ${hasCommands ? plan.commands.map(c => `<div>${esc(c)}</div>`).join('') : '<div># 无待执行指令</div>'}
+              </div>
+            ` : `
+              <div>
+                ${humanList || '<div style="padding:24px 0;text-align:center;color:var(--muted);font-size:12.5px">统一库中暂无条目</div>'}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      foot.innerHTML = `
+        <a href="/organize.html" class="btn-outline">← 返回修改分配</a>
+        <button id="btn-exec" class="btn-primary" ${!hasCommands ? 'disabled' : ''} onclick="confirmExecute()">
+          ${hasCommands ? '✓ 确认移动并创建软链' : '当前已同步无需执行'}
+        </button>
+      `;
+    }
+
+    loadPlan();
+  </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2. 统一库设置 · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main class="page-body">
+      <div class="narrow-wrap">
+        <div style="margin-bottom:28px">
+          <div class="eyebrow mono">Step 02 · Vault & Targets</div>
+          <h1 class="page-title">选择统一存放位置与共享范围</h1>
+          <p class="page-desc">选定一个中心文件夹保存 Skill 唯一实体，其他勾选的工具目录会自动生成同名软链接（ln -s），改一处全端即时生效。</p>
+        </div>
+
+        <div style="margin-bottom:28px">
+          <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px">
+            1. 个人全局统一库（实体文件）放在哪里？
+          </div>
+          <div id="preset-list" style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+
+        <div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px">
+            2. 默认软链共享给哪些工具？（下一步也可对单个 Skill 单独开关）
+          </div>
+          <div id="target-list" class="grid-2"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="wizard-footer">
+      <a href="/scan.html" class="btn-outline">← 上一步</a>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span style="font-size:12.5px;color:var(--muted)">目标路径：<code id="foot-vault" class="mono" style="color:var(--fg)"></code></span>
+        <button class="btn-primary" onclick="saveAndNext()">下一步：归集与拖拽 Skill →</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav(2);
+
+    const PRESETS = [
+      {
+        mode: '~/.agents/skills',
+        badge: '推荐',
+        title: '通用中立目录 (~/.agents/skills)',
+        desc: '不耦合任何单一工具，结构干净清晰，最适合初始化为独立 Git 仓库长期维护。'
+      },
+      {
+        mode: '~/.gemini/config/skills',
+        badge: '沙箱友好',
+        title: 'Antigravity 配置目录 (~/.gemini/config/skills)',
+        desc: '实体直接存放在 Antigravity 原生目录内（沙箱执行附带脚本免额外授权），同时反向软链给 Claude 与 Codex。'
+      },
+      {
+        mode: 'custom',
+        badge: '自定义',
+        title: '自定义本地文件夹路径',
+        desc: '例如存放在 ~/personal_code/my-skills 或个人云同步目录下。'
+      }
+    ];
+
+    let draft = null;
+
+    function pickPreset(mode) {
+      draft.presetMode = mode;
+      draft.vault = mode === 'custom' ? (draft.customVault.trim() || '~/personal_code/my-skills') : mode;
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    function onCustomInput(val) {
+      draft.customVault = val;
+      if (draft.presetMode === 'custom') {
+        draft.vault = val.trim() || '~/personal_code/my-skills';
+      }
+      SkillHub.saveDraft(draft);
+      document.getElementById('foot-vault').textContent = draft.vault;
+    }
+
+    function toggleDefault(hid) {
+      draft.defaults[hid] = !draft.defaults[hid];
+      draft.items.forEach(it => {
+        if (!it.inVault) {
+          it.targets[hid] = draft.defaults[hid] || (it.managed && it.foundIn.includes(hid));
+        }
+      });
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    async function saveAndNext() {
+      // Re-scan with selected vault path in case that vault already has skills
+      await SkillHub.loadOrScan({ force: true, vault: draft.vault });
+      window.location.href = '/organize.html';
+    }
+
+    function render() {
+      const esc = SkillHub.escapeHtml;
+      document.getElementById('foot-vault').textContent = draft.vault;
+
+      document.getElementById('preset-list').innerHTML = PRESETS.map(p => {
+        const active = draft.presetMode === p.mode;
+        return `
+          <div class="card card-selectable ${active ? 'card-selected' : ''}" style="padding:18px 20px" onclick="pickPreset('${p.mode}')">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="width:16px;height:16px;border-radius:50%;border:1.5px solid ${active ? 'var(--primary)' : 'var(--border-hover)'};display:inline-flex;align-items:center;justify-content:center">
+                  ${active ? '<span style="width:8px;height:8px;border-radius:50%;background:var(--primary)"></span>' : ''}
+                </span>
+                <span style="font-size:14px;font-weight:600">${esc(p.title)}</span>
+              </div>
+              <span class="badge">${esc(p.badge)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);padding-left:26px">${esc(p.desc)}</div>
+            ${p.mode === 'custom' && active ? `
+              <div style="padding-left:26px;margin-top:12px" onclick="event.stopPropagation()">
+                <input class="input mono" type="text" value="${esc(draft.customVault)}" oninput="onCustomInput(this.value)" placeholder="输入本地目录路径..." />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('target-list').innerHTML = draft.harnesses.map(h => {
+        const on = !!draft.defaults[h.id];
+        return `
+          <div class="card card-selectable ${on ? 'card-selected' : ''}" style="padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px"
+            onclick="toggleDefault('${h.id}')">
+            <div style="min-width:0">
+              <div style="font-size:13.5px;font-weight:600">${esc(h.name)}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(h.dir)}</div>
+            </div>
+            <span style="width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:${on ? 'var(--primary)' : 'transparent'};color:${on ? 'var(--primary-fg)' : 'transparent'};border:1px solid ${on ? 'var(--primary)' : 'var(--border-hover)'}">✓</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    SkillHub.loadOrScan().then(d => { draft = d; render(); });
+  </script>
+</body>
+</html>

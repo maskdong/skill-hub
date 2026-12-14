@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="920" height="460">
+  <!-- Browser Window Frame (Light Editorial Style) -->
+  <rect width="920" height="460" rx="20" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="2"/>
+
+  <!-- macOS Traffic Lights Bar -->
+  <rect x="2" y="2" width="916" height="42" rx="18" fill="#F4F4F5"/>
+  <rect x="2" y="26" width="916" height="18" fill="#F4F4F5"/>
+  <line x1="2" y1="44" x2="918" y2="44" stroke="#E4E4E7" stroke-width="1"/>
+  <circle cx="24" cy="23" r="6" fill="#FF5F56"/>
+  <circle cx="44" cy="23" r="6" fill="#FFBD2E"/>
+  <circle cx="64" cy="23" r="6" fill="#27C93F"/>
+  <rect x="330" y="11" width="260" height="24" rx="7" fill="#FFFFFF" stroke="#E4E4E7"/>
+  <text x="460" y="27" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#71717A">http://127.0.0.1:18765/organize.html</text>
+
+  <!-- Wizard Top Step Navigation -->
+  <g transform="translate(48, 62)">
+    <rect width="26" height="26" rx="7" fill="#18181B"/>
+    <text x="13" y="18" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">S</text>
+    <text x="36" y="18" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="#18181B">SkillHub</text>
+
+    <!-- 4 Step Pills -->
+    <g transform="translate(215, 0)">
+      <text x="10" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#18181B">✓ 全局扫描</text>
+      <text x="86" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">/</text>
+      <text x="102" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#18181B">✓ 统一库设置</text>
+      <text x="190" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">/</text>
+      <rect x="204" y="0" width="102" height="26" rx="13" fill="#18181B"/>
+      <text x="255" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">3 归集与拖拽</text>
+      <text x="318" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">/</text>
+      <text x="334" y="18" font-family="-apple-system, sans-serif" font-size="12" fill="#71717A">4 确认生效</text>
+    </g>
+    <line x1="0" y1="40" x2="824" y2="40" stroke="#E4E4E7" stroke-width="1"/>
+  </g>
+
+  <!-- Page Header + One-Click Button -->
+  <g transform="translate(48, 122)">
+    <text x="0" y="12" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#71717A" letter-spacing="1">STEP 03 · ORGANIZE &amp; DRAG</text>
+    <text x="0" y="36" font-family="-apple-system, sans-serif" font-size="19" font-weight="600" fill="#111113">选择要纳入统一管理的 Skill</text>
+    <rect x="646" y="10" width="178" height="34" rx="17" fill="#18181B"/>
+    <text x="735" y="31" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">✦ 一键归集自建 Skill</text>
+  </g>
+
+  <!-- Two-Column Drag & Drop Board -->
+  <!-- Left Column -->
+  <g transform="translate(48, 182)">
+    <text x="2" y="14" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#18181B">保持原位 · 独立存放 (18)</text>
+
+    <!-- Left Card 1 -->
+    <g transform="translate(0, 28)">
+      <rect width="394" height="68" rx="13" fill="#FFFFFF" stroke="#E4E4E7"/>
+      <text x="14" y="26" font-family="-apple-system, sans-serif" font-size="13" fill="#A1A1AA">⠿</text>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="600" fill="#18181B">obsidian-markdown</text>
+      <rect x="178" y="12" width="58" height="19" rx="9.5" fill="#F4F4F5"/>
+      <text x="207" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" fill="#52525B">社区开源</text>
+      <rect x="326" y="11" width="54" height="22" rx="11" fill="#F4F4F5"/>
+      <text x="353" y="26" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="500" fill="#18181B">移入 →</text>
+      <text x="32" y="48" font-family="-apple-system, sans-serif" font-size="11.5" fill="#71717A">当前位于：Claude Code</text>
+    </g>
+
+    <!-- Left Card 2 -->
+    <g transform="translate(0, 108)">
+      <rect width="394" height="68" rx="13" fill="#FFFFFF" stroke="#E4E4E7"/>
+      <text x="14" y="26" font-family="-apple-system, sans-serif" font-size="13" fill="#A1A1AA">⠿</text>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="600" fill="#18181B">icafe-official</text>
+      <rect x="140" y="12" width="58" height="19" rx="9.5" fill="#F4F4F5"/>
+      <text x="169" y="25" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" fill="#52525B">内部平台</text>
+      <rect x="326" y="11" width="54" height="22" rx="11" fill="#F4F4F5"/>
+      <text x="353" y="26" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="500" fill="#18181B">移入 →</text>
+      <text x="32" y="48" font-family="-apple-system, sans-serif" font-size="11.5" fill="#71717A">当前位于：Claude Code</text>
+    </g>
+  </g>
+
+  <!-- Right Column: Unified Vault -->
+  <g transform="translate(474, 182)">
+    <text x="2" y="14" font-family="-apple-system, sans-serif" font-size="13" font-weight="600" fill="#18181B">全局统一库 (7)</text>
+    <text x="104" y="14" font-family="ui-monospace, Menlo, monospace" font-size="11.5" fill="#71717A">~/.agents/skills</text>
+
+    <rect x="0" y="28" width="398" height="174" rx="16" fill="#FFFFFF" stroke="#D4D4D8"/>
+
+    <!-- Vault Card 1 -->
+    <g transform="translate(12, 40)">
+      <rect width="374" height="68" rx="12" fill="#FAFAFA" stroke="#E4E4E7"/>
+      <text x="12" y="24" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">⠿</text>
+      <text x="28" y="24" font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="600" fill="#18181B">bce-bls</text>
+      <text x="328" y="24" font-family="-apple-system, sans-serif" font-size="11" fill="#71717A">← 移出</text>
+
+      <!-- Harness Toggle Pills -->
+      <g transform="translate(28, 37)">
+        <rect width="88" height="21" rx="10.5" fill="#18181B"/>
+        <text x="44" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Claude Code</text>
+
+        <rect x="94" y="0" width="64" height="21" rx="10.5" fill="#18181B"/>
+        <text x="126" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Codex</text>
+
+        <rect x="164" y="0" width="84" height="21" rx="10.5" fill="#18181B"/>
+        <text x="206" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Antigravity</text>
+
+        <rect x="254" y="0" width="76" height="21" rx="10.5" fill="none" stroke="#D4D4D8"/>
+        <text x="292" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" fill="#71717A">+ Baidu-CX</text>
+      </g>
+    </g>
+
+    <!-- Vault Card 2 -->
+    <g transform="translate(12, 118)">
+      <rect width="374" height="68" rx="12" fill="#FAFAFA" stroke="#E4E4E7"/>
+      <text x="12" y="24" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">⠿</text>
+      <text x="28" y="24" font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="600" fill="#18181B">bcm-team-context</text>
+      <text x="328" y="24" font-family="-apple-system, sans-serif" font-size="11" fill="#71717A">← 移出</text>
+
+      <g transform="translate(28, 37)">
+        <rect width="88" height="21" rx="10.5" fill="#18181B"/>
+        <text x="44" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Claude Code</text>
+        <rect x="94" y="0" width="64" height="21" rx="10.5" fill="#18181B"/>
+        <text x="126" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Codex</text>
+        <rect x="164" y="0" width="84" height="21" rx="10.5" fill="#18181B"/>
+        <text x="206" y="14.5" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#FFFFFF">🔗 Antigravity</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Wizard Bottom Bar -->
+  <g transform="translate(48, 404)">
+    <line x1="0" y1="0" x2="824" y2="0" stroke="#E4E4E7" stroke-width="1"/>
+    <rect x="0" y="14" width="86" height="30" rx="15" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <text x="43" y="33" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" fill="#18181B">← 上一步</text>
+
+    <text x="488" y="33" font-family="-apple-system, sans-serif" font-size="12" fill="#71717A">已选 7 个统一管理 Skill · 共分发 21 条软链</text>
+    <rect x="668" y="13" width="156" height="32" rx="16" fill="#18181B"/>
+    <text x="746" y="33" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">下一步：预览并生效 →</text>
+  </g>
+</svg>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3. 归集与拖拽 · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main class="page-body">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px">
+        <div>
+          <div class="eyebrow mono">Step 03 · Organize & Drag</div>
+          <h1 class="page-title">选择要纳入统一管理的 Skill</h1>
+          <p class="page-desc">点击「一键归集自建 Skill」快速移入右侧统一库，也可以直接拖拽左侧任意卡片（或点「移入 →」）自由调配。</p>
+        </div>
+        <button id="btn-auto" class="btn-primary" onclick="autoCollect()">✦ 一键归集自建 Skill</button>
+      </div>
+
+      <div class="board-grid">
+        <!-- Left Column: Unmanaged -->
+        <div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <div style="font-size:14px;font-weight:600">保持原位 · 独立存放 (<span id="left-cnt" class="mono">0</span>)</div>
+            <div id="filter-bar" style="display:flex;gap:2px"></div>
+          </div>
+
+          <div style="margin-bottom:12px">
+            <input id="q-input" class="input" style="background:var(--card)" type="text" placeholder="搜索 Skill 名称或用途..." oninput="render()" />
+          </div>
+
+          <div id="left-zone" style="display:flex;flex-direction:column;gap:10px;min-height:360px;border-radius:18px;padding:4px"
+            ondragover="onDragOver(event, 'left-zone')"
+            ondragleave="onDragLeave('left-zone')"
+            ondrop="onDrop(event, false)">
+          </div>
+        </div>
+
+        <!-- Right Column: Unified Vault -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <div style="display:flex;align-items:baseline;gap:8px;min-width:0">
+              <span style="font-size:14px;font-weight:600">全局统一库 (<span id="right-cnt" class="mono">0</span>)</span>
+              <span id="vault-tag" class="mono" style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis"></span>
+            </div>
+            <button id="btn-clear" class="filter-pill" style="display:none" onclick="moveAllLeft()">全部移出</button>
+          </div>
+
+          <div id="right-zone" class="vault-dropzone" style="display:flex;flex-direction:column;gap:10px"
+            ondragover="onDragOver(event, 'right-zone')"
+            ondragleave="onDragLeave('right-zone')"
+            ondrop="onDrop(event, true)">
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="wizard-footer">
+      <a href="/config.html" class="btn-outline">← 上一步</a>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span id="foot-summary" style="font-size:12.5px;color:var(--muted)"></span>
+        <a id="btn-next" href="/apply.html" class="btn-primary">下一步：预览并生效 →</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav(3);
+
+    let draft = null;
+    let filter = 'all';
+    let dragSlug = null;
+
+    const FILTERS = [
+      { id: 'all', label: '全部' },
+      { id: 'custom', label: '自建业务' },
+      { id: 'internal', label: '内部平台' },
+      { id: 'community', label: '社区开源' }
+    ];
+
+    function setFilter(f) {
+      filter = f;
+      render();
+    }
+
+    function moveSkill(slug, toVault) {
+      const it = draft.items.find(x => x.slug === slug);
+      if (!it) return;
+      it.managed = toVault;
+      if (toVault) {
+        draft.harnesses.forEach(h => {
+          it.targets[h.id] = !!h.isVaultHost || !!draft.defaults[h.id] || it.foundIn.includes(h.id);
+        });
+      }
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    function autoCollect() {
+      let moved = 0;
+      draft.items.forEach(it => {
+        if (it.cat === 'custom' && !it.managed) {
+          it.managed = true;
+          draft.harnesses.forEach(h => {
+            it.targets[h.id] = !!h.isVaultHost || !!draft.defaults[h.id] || it.foundIn.includes(h.id);
+          });
+          moved++;
+        }
+      });
+      SkillHub.saveDraft(draft);
+      render();
+      SkillHub.showToast(moved > 0 ? `已归集 ${moved} 个自建 Skill` : '自建 Skill 已全部在统一库中');
+    }
+
+    function moveAllLeft() {
+      draft.items.forEach(it => { it.managed = false; });
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    function toggleTarget(slug, hid) {
+      const h = draft.harnesses.find(x => x.id === hid);
+      if (h && h.isVaultHost) {
+        SkillHub.showToast(`${h.name} 目录即统一库实体所在位置，默认生效`);
+        return;
+      }
+      const it = draft.items.find(x => x.slug === slug);
+      if (!it) return;
+      it.targets[hid] = !it.targets[hid];
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    function chooseVersion(slug, src) {
+      const it = draft.items.find(x => x.slug === slug);
+      if (!it) return;
+      it.chosen = src;
+      SkillHub.saveDraft(draft);
+      render();
+    }
+
+    function onDragStart(e, slug) {
+      dragSlug = slug;
+      e.dataTransfer.setData('text/plain', slug);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+    function onDragOver(e, id) {
+      e.preventDefault();
+      document.getElementById(id).classList.add('drop-over');
+    }
+    function onDragLeave(id) {
+      document.getElementById(id).classList.remove('drop-over');
+    }
+    function onDrop(e, toVault) {
+      e.preventDefault();
+      onDragLeave('left-zone');
+      onDragLeave('right-zone');
+      const slug = e.dataTransfer.getData('text/plain') || dragSlug;
+      if (slug) moveSkill(slug, toVault);
+      dragSlug = null;
+    }
+
+    function hName(hid) {
+      const h = draft.harnesses.find(x => x.id === hid);
+      return h ? h.name : hid;
+    }
+
+    function render() {
+      const esc = SkillHub.escapeHtml;
+      document.getElementById('vault-tag').textContent = draft.vault;
+
+      document.getElementById('filter-bar').innerHTML = FILTERS.map(f => `
+        <button class="filter-pill ${filter === f.id ? 'active' : ''}" onclick="setFilter('${f.id}')">${f.label}</button>
+      `).join('');
+
+      const q = (document.getElementById('q-input').value || '').trim().toLowerCase();
+      const unmanaged = draft.items.filter(x => !x.managed);
+      const leftList = unmanaged.filter(x => {
+        if (filter !== 'all' && x.cat !== filter) return false;
+        if (q && !x.slug.toLowerCase().includes(q) && !(x.desc || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const managed = draft.items.filter(x => x.managed);
+      const remainingCustom = unmanaged.filter(x => x.cat === 'custom').length;
+
+      document.getElementById('btn-auto').textContent =
+        remainingCustom > 0 ? `✦ 一键归集自建 Skill (${remainingCustom})` : '✦ 自建 Skill 已全部归集';
+      document.getElementById('left-cnt').textContent = unmanaged.length;
+      document.getElementById('right-cnt').textContent = managed.length;
+      document.getElementById('btn-clear').style.display = managed.length > 0 ? 'inline-block' : 'none';
+
+      document.getElementById('left-zone').innerHTML = leftList.length ? leftList.map(it => `
+        <div class="skill-item" draggable="true" ondragstart="onDragStart(event, '${esc(it.slug)}')">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">
+              <span style="color:var(--faint);font-size:13px" title="按住可拖拽">⠿</span>
+              <span class="mono" style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.slug)}</span>
+              <span class="badge ${it.cat === 'custom' ? 'badge-custom' : ''}">${SkillHub.catLabel(it.cat)}</span>
+            </div>
+            <button class="mini-action" onclick="moveSkill('${esc(it.slug)}', true)">移入 →</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);padding-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            ${esc(it.desc || '无描述')}
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);opacity:0.8;padding-left:18px;margin-top:3px">
+            当前位于：${esc(it.foundIn.map(hName).join('、') || draft.vault)}
+          </div>
+        </div>
+      `).join('') : `
+        <div style="padding:72px 20px;text-align:center;color:var(--muted);font-size:12.5px">
+          当前筛选分类下没有未归集的 Skill
+        </div>
+      `;
+
+      const rZone = document.getElementById('right-zone');
+      rZone.classList.toggle('filled', managed.length > 0);
+      rZone.innerHTML = managed.length ? managed.map(it => {
+        const chips = draft.harnesses.map(h => {
+          const on = !!h.isVaultHost || !!it.targets[h.id];
+          const prefix = h.isVaultHost ? '🏠 ' : (on ? '🔗 ' : '+ ');
+          return `<button class="h-chip ${on ? 'on' : ''}" onclick="toggleTarget('${esc(it.slug)}', '${h.id}')">${prefix}${esc(h.name)}</button>`;
+        }).join('');
+
+        let conflictBar = '';
+        if (it.conflict && it.versions && it.versions.length > 1) {
+          const vBtns = it.versions.map(v => `
+            <button class="h-chip ${it.chosen === v.src ? 'on' : ''}" onclick="chooseVersion('${esc(it.slug)}', '${esc(v.src)}')">${esc(v.label)}</button>
+          `).join('');
+          conflictBar = `
+            <div class="badge-warn" style="margin-top:8px;padding:7px 10px;border-radius:10px;font-size:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+              <span>多端存在内容差异，选择保留版本：</span>
+              <div style="display:flex;gap:4px">${vBtns}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="skill-item" draggable="true" ondragstart="onDragStart(event, '${esc(it.slug)}')">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                <span style="color:var(--faint);font-size:13px">⠿</span>
+                <span class="mono" style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.slug)}</span>
+                ${it.inVault ? '<span class="badge badge-ok">已在库中</span>' : ''}
+              </div>
+              <button class="filter-pill" onclick="moveSkill('${esc(it.slug)}', false)">← 移出</button>
+            </div>
+            ${conflictBar}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;padding-left:18px;margin-top:10px">
+              ${chips}
+            </div>
+          </div>
+        `;
+      }).join('') : `
+        <div style="height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:0 24px">
+          <div style="font-size:14px;font-weight:600">将左侧卡片拖拽到这里</div>
+          <div style="font-size:12.5px;color:var(--muted)">或者点击右上角「✦ 一键归集自建 Skill」快速放入统一库</div>
+        </div>
+      `;
+
+      let links = 0;
+      managed.forEach(m => draft.harnesses.forEach(h => { if (m.targets[h.id] && !h.isVaultHost) links++; }));
+      const hadVaultItemsMovedOut = draft.items.some(x => x.inVault && !x.managed);
+      document.getElementById('foot-summary').textContent =
+        `已选 ${managed.length} 个统一管理 Skill · 共分发 ${links} 条软链`;
+
+      const nextBtn = document.getElementById('btn-next');
+      if (managed.length === 0 && !hadVaultItemsMovedOut) {
+        nextBtn.classList.add('disabled');
+      } else {
+        nextBtn.classList.remove('disabled');
+      }
+    }
+
+    SkillHub.loadOrScan().then(d => { draft = d; render(); });
+  </script>
+</body>
+</html>

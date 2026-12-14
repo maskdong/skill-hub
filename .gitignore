@@ -1,0 +1,12 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local runtime state & backups
+.skillhub_state.json
+.skillhub-backups/
+
+# macOS
+.DS_Store
