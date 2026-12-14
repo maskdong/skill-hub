@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3. 归集与拖拽 · SkillHub</title>
+  <title>3. 选择要导入的 Skill · 技能库初始化</title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
@@ -13,11 +13,11 @@
     <main class="page-body">
       <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px">
         <div>
-          <div class="eyebrow mono">Step 03 · Organize & Drag</div>
-          <h1 class="page-title">选择要纳入统一管理的 Skill</h1>
-          <p class="page-desc">点击「一键归集自建 Skill」快速移入右侧统一库，也可以直接拖拽左侧任意卡片（或点「移入 →」）自由调配。</p>
+          <div class="eyebrow mono">Step 03 · Select &amp; Import</div>
+          <h1 class="page-title">选择要导入统一技能库的 Skill</h1>
+          <p class="page-desc">点击「一键选入自建 Skill」快速放入右侧统一技能库，也可以直接拖拽左侧任意卡片（或点「移入 →」）自由调配。</p>
         </div>
-        <button id="btn-auto" class="btn-primary" onclick="autoCollect()">✦ 一键归集自建 Skill</button>
+        <button id="btn-auto" class="btn-primary" onclick="autoCollect()">✦ 一键选入自建 Skill</button>
       </div>
 
       <div class="board-grid">
@@ -188,7 +188,7 @@
       const remainingCustom = unmanaged.filter(x => x.cat === 'custom').length;
 
       document.getElementById('btn-auto').textContent =
-        remainingCustom > 0 ? `✦ 一键归集自建 Skill (${remainingCustom})` : '✦ 自建 Skill 已全部归集';
+        remainingCustom > 0 ? `✦ 一键选入自建 Skill (${remainingCustom})` : '✦ 自建 Skill 已全部选入';
       document.getElementById('left-cnt').textContent = unmanaged.length;
       document.getElementById('right-cnt').textContent = managed.length;
       document.getElementById('btn-clear').style.display = managed.length > 0 ? 'inline-block' : 'none';
@@ -257,7 +257,7 @@
       }).join('') : `
         <div style="height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:0 24px">
           <div style="font-size:14px;font-weight:600">将左侧卡片拖拽到这里</div>
-          <div style="font-size:12.5px;color:var(--muted)">或者点击右上角「✦ 一键归集自建 Skill」快速放入统一库</div>
+          <div style="font-size:12.5px;color:var(--muted)">或者点击右上角「✦ 一键选入自建 Skill」快速放入技能库</div>
         </div>
       `;
 

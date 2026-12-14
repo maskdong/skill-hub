@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillHub · 全局技能库工作台</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main class="page-body">
+      <div style="max-width:860px;margin:0 auto;padding:18px 0">
+        <div style="text-align:center;max-width:540px;margin:0 auto 36px">
+          <div class="eyebrow mono">Global Skill Workspace</div>
+          <h1 class="page-title" style="font-size:25px">选择你要进行的操作</h1>
+          <p class="page-desc">
+            首次或批量收拢散落目录时使用「技能库初始化」；平时对已入库的 Skill 进行编辑、升级、回滚或删除，直接进入「我的技能库」。
+          </p>
+        </div>
+
+        <div class="grid-2" style="gap:22px">
+          <!-- Peer Module 1: 我的技能库 -->
+          <a href="/vault.html" class="card card-selectable" style="padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px">
+                <span class="badge badge-custom">日常管理 · 核心入口</span>
+                <span id="p-vault-path" class="mono" style="font-size:12px;color:var(--muted)">~/.agents/skills</span>
+              </div>
+              <h2 style="margin:0 0 8px;font-size:18px;font-weight:600">我的技能库</h2>
+              <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.65">
+                查看并维护统一库中的所有 Skill：在线编辑保存 <code class="mono">SKILL.md</code>、导入新版压缩包/文件夹覆盖升级、从隔离历史快照一键回滚、开关各工具软链以及安全卸载删除。
+              </p>
+            </div>
+            <div style="padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12.5px">
+              <span id="p-vault-stat" style="color:var(--muted)">正在读取技能库状态...</span>
+              <span style="font-weight:600">进入我的技能库 →</span>
+            </div>
+          </a>
+
+          <!-- Peer Module 2: 技能库初始化 -->
+          <a href="/scan.html" class="card card-selectable" style="padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px">
+                <span class="badge">四步向导 · 扫描导入</span>
+                <span class="mono" style="font-size:12px;color:var(--muted)">4 Harnesses</span>
+              </div>
+              <h2 style="margin:0 0 8px;font-size:18px;font-weight:600">技能库初始化</h2>
+              <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.65">
+                自动扫描 Claude Code、Codex、Antigravity、Baidu-CX 目录中各自独立存放的 Skill，设定统一存放目录后一键导入并自动分发软链接。
+              </p>
+            </div>
+            <div style="padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12.5px">
+              <span id="p-init-stat" style="color:var(--muted)">正在统计各工具目录...</span>
+              <span style="font-weight:600">开始扫描初始化 →</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="wizard-footer">
+      <span style="font-size:12px;color:var(--muted)">历史快照与回收站采用 <code class="mono">~/.skillhub/*.tar.gz</code> 双重物理隔离，Agent 运行时零干扰</span>
+      <span class="mono" style="font-size:12px;color:var(--muted)">SkillHub v2.0</span>
+    </footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav({ module: 'portal' });
+
+    fetch('/api/scan').then(r => r.json()).then(data => {
+      document.getElementById('p-vault-path').textContent = data.vault;
+      const s = data.summary || {};
+      const vCnt = s.vaultCount || 0;
+      const bCnt = s.brokenCount || 0;
+      const scCnt = s.scatteredCount || 0;
+
+      if (vCnt === 0) {
+        document.getElementById('p-vault-stat').innerHTML = '当前统一库为空（建议先执行右侧初始化）';
+      } else if (bCnt > 0) {
+        document.getElementById('p-vault-stat').innerHTML =
+          `在管 <strong style="color:var(--fg)">${vCnt}</strong> 项 · <span class="badge badge-warn">${bCnt} 项断链待修复</span>`;
+      } else {
+        document.getElementById('p-vault-stat').innerHTML =
+          `在管 <strong style="color:var(--fg)">${vCnt}</strong> 项 · <span class="badge badge-ok">软链全部正常</span>`;
+      }
+
+      document.getElementById('p-init-stat').innerHTML =
+        `各工具目录尚有 <strong style="color:var(--fg)">${scCnt}</strong> 项未导入统一库`;
+    }).catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的技能库 · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main class="page-body">
+      <div style="max-width:880px;margin:0 auto">
+        <!-- Header -->
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px">
+          <div>
+            <div id="v-path-eyebrow" class="eyebrow mono">~/.agents/skills</div>
+            <h1 class="page-title">我的技能库</h1>
+            <p class="page-desc">在此编辑、升级或启停任意 Skill，所有已挂载软链的 AI 工具均实时同步生效。</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+            <button id="btn-repair-all" class="btn-outline badge-warn" style="display:none;border-color:transparent" onclick="repairAll()"></button>
+            <button id="btn-trash" class="btn-outline" style="display:none" onclick="openTrashModal()"></button>
+            <button class="btn-primary" onclick="openCreateModal()">+ 新建 Skill</button>
+          </div>
+        </div>
+
+        <!-- Filter & Search -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px">
+          <div id="v-filters" style="display:flex;gap:4px"></div>
+          <input id="v-search" class="input" style="max-width:250px;background:var(--card);border-radius:999px;padding:7px 14px"
+            type="text" placeholder="搜索技能库中的 Skill..." oninput="render()" />
+        </div>
+
+        <!-- Skill Cards -->
+        <div id="v-list" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </main>
+
+    <footer class="wizard-footer">
+      <span id="v-foot-info" style="font-size:12px;color:var(--muted)">隔离备份存储于 ~/.skillhub/backups/*.tar.gz</span>
+      <a href="/scan.html" class="btn-outline">去扫描导入更多现有 Skill →</a>
+    </footer>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-mask" class="modal-mask" onclick="closeModal()">
+    <div id="modal-box" class="modal-box" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav({ module: 'vault' });
+
+    let vData = { vault: '~/.agents/skills', harnesses: [], skills: [], trash: [] };
+    let filter = 'all';
+
+    async function loadVault() {
+      const res = await fetch('/api/vault/list');
+      vData = await res.json();
+      render();
+    }
+
+    async function toggleLink(slug, hid) {
+      const h = vData.harnesses.find(x => x.id === hid);
+      if (h && h.isVaultHost) {
+        SkillHub.showToast(`${h.name} 即当前技能库实体目录，默认生效`);
+        return;
+      }
+      const res = await fetch('/api/vault/toggle-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: vData.vault, slug, harnessId: hid })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        SkillHub.showToast('软链状态已更新');
+        await loadVault();
+      } else {
+        SkillHub.showToast(out.error || '操作失败');
+      }
+    }
+
+    async function repairAll(slug) {
+      const res = await fetch('/api/vault/repair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: vData.vault, slug: slug || '' })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        SkillHub.showToast(`✓ 已自动修复 ${out.repaired} 处异常软链`);
+        await loadVault();
+      }
+    }
+
+    function openDeleteModal(slug) {
+      const esc = SkillHub.escapeHtml;
+      const sk = vData.skills.find(x => x.slug === slug);
+      if (!sk) return;
+      const linkedCnt = Object.values(sk.links).filter(v => v === 'ok').length;
+
+      const box = document.getElementById('modal-box');
+      box.innerHTML = `
+        <h3 style="margin:0 0 6px;font-size:16px;font-weight:600">移除 <code class="mono">${esc(slug)}</code></h3>
+        <p style="margin:0 0 18px;font-size:12.5px;color:var(--muted)">
+          工具会自动清理关联的 ${linkedCnt} 条软链，避免在各 AI 工具目录中留下失效死链：
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px">
+          <div class="card card-selectable" style="padding:14px 16px" onclick="confirmDelete('${esc(slug)}', 'trash')">
+            <div style="font-size:13.5px;font-weight:600;color:var(--err, #DC2626);margin-bottom:4px">1. 彻底删除（封存至隔离回收站）</div>
+            <div style="font-size:12px;color:var(--muted)">清理所有工具下的软链，并将实体打包封存至 <code class="mono">~/.skillhub/trash/*.tar.gz</code>，可随时从回收站恢复。</div>
+          </div>
+          <div class="card card-selectable" style="padding:14px 16px" onclick="confirmDelete('${esc(slug)}', 'unmanage')">
+            <div style="font-size:13.5px;font-weight:600;margin-bottom:4px">2. 仅解除统一纳管（还原为独立目录）</div>
+            <div style="font-size:12px;color:var(--muted)">移除软链，把实体文件复制还原回原先挂载的各工具目录中各自独立保存。</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <button class="btn-outline" onclick="closeModal()">取消</button>
+        </div>
+      `;
+      document.getElementById('modal-mask').classList.add('open');
+    }
+
+    async function confirmDelete(slug, mode) {
+      const res = await fetch('/api/vault/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: vData.vault, slug, mode })
+      });
+      const out = await res.json();
+      closeModal();
+      if (out.ok) {
+        SkillHub.clearDraft();
+        SkillHub.showToast(mode === 'trash' ? `已清理软链并将 ${slug} 封存至回收站` : `已解除纳管并还原 ${slug}`);
+        await loadVault();
+      } else {
+        SkillHub.showToast(out.error || '删除失败');
+      }
+    }
+
+    function openCreateModal() {
+      const esc = SkillHub.escapeHtml;
+      const box = document.getElementById('modal-box');
+      const checks = vData.harnesses.map(h => `
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-right:12px;cursor:pointer">
+          <input type="checkbox" class="new-h-chk" value="${esc(h.id)}" ${(h.defaultOn || h.isVaultHost) ? 'checked' : ''} ${h.isVaultHost ? 'disabled' : ''} />
+          <span>${esc(h.name)}</span>
+        </label>
+      `).join('');
+
+      box.innerHTML = `
+        <h3 style="margin:0 0 6px;font-size:16px;font-weight:600">在统一库新建 Skill</h3>
+        <p style="margin:0 0 16px;font-size:12.5px;color:var(--muted)">实体将直接创建在 <code class="mono">${esc(vData.vault)}</code> 并自动建立软链。</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px">
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:5px">Skill 目录标识名</div>
+            <input id="c-slug" class="input mono" type="text" placeholder="例如: my-log-helper" />
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:5px">一句话触发与用途描述</div>
+            <input id="c-desc" class="input" type="text" placeholder="描述何时使用此 Skill..." />
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px">自动软链至</div>
+            <div>${checks}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn-outline" onclick="closeModal()">取消</button>
+          <button class="btn-primary" onclick="submitCreate()">创建并进入编辑</button>
+        </div>
+      `;
+      document.getElementById('modal-mask').classList.add('open');
+    }
+
+    async function submitCreate() {
+      const slug = (document.getElementById('c-slug').value || '').trim();
+      const desc = (document.getElementById('c-desc').value || '').trim();
+      if (!slug) {
+        SkillHub.showToast('请输入 Skill 目录名');
+        return;
+      }
+      const targets = {};
+      document.querySelectorAll('.new-h-chk').forEach(el => { targets[el.value] = el.checked; });
+      const res = await fetch('/api/vault/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: vData.vault, slug, desc, targets })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        SkillHub.clearDraft();
+        window.location.href = '/vault-edit.html?slug=' + encodeURIComponent(slug);
+      } else {
+        SkillHub.showToast(out.error || '创建失败');
+      }
+    }
+
+    function openTrashModal() {
+      const esc = SkillHub.escapeHtml;
+      const rows = vData.trash.map(t => `
+        <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="min-width:0">
+            <div class="mono" style="font-size:13px;font-weight:600">${esc(t.slug)}</div>
+            <div style="font-size:11.5px;color:var(--muted)">删除于 ${esc(t.deletedAt)}</div>
+          </div>
+          <button class="mini-action" onclick="restoreTrash('${esc(t.id)}')">一键恢复</button>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-box').innerHTML = `
+        <h3 style="margin:0 0 6px;font-size:16px;font-weight:600">隔离回收站 (${vData.trash.length})</h3>
+        <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">均以 <code class="mono">.tar.gz</code> 封存于 <code class="mono">~/.skillhub/trash/</code>，恢复后自动重新挂载默认软链。</p>
+        <div style="max-height:260px;overflow-y:auto;margin-bottom:16px">${rows || '<div style="padding:20px;text-align:center;color:var(--muted)">回收站为空</div>'}</div>
+        <div style="display:flex;justify-content:flex-end">
+          <button class="btn-outline" onclick="closeModal()">关闭</button>
+        </div>
+      `;
+      document.getElementById('modal-mask').classList.add('open');
+    }
+
+    async function restoreTrash(trashId) {
+      const res = await fetch('/api/vault/restore-trash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: vData.vault, trashId })
+      });
+      const out = await res.json();
+      closeModal();
+      if (out.ok) {
+        SkillHub.clearDraft();
+        SkillHub.showToast(`✓ 已恢复 ${out.slug}`);
+        await loadVault();
+      } else {
+        SkillHub.showToast(out.error || '恢复失败');
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modal-mask').classList.remove('open');
+    }
+
+    function render() {
+      const esc = SkillHub.escapeHtml;
+      document.getElementById('v-path-eyebrow').textContent = `统一技能库 · ${vData.vault}`;
+
+      const brokenTotal = vData.skills.filter(s => s.hasBroken).length;
+      const repBtn = document.getElementById('btn-repair-all');
+      if (brokenTotal > 0) {
+        repBtn.style.display = 'inline-flex';
+        repBtn.textContent = `⚡ 一键修复异常软链 (${brokenTotal})`;
+      } else {
+        repBtn.style.display = 'none';
+      }
+
+      const trashBtn = document.getElementById('btn-trash');
+      if (vData.trash && vData.trash.length > 0) {
+        trashBtn.style.display = 'inline-flex';
+        trashBtn.textContent = `回收站 (${vData.trash.length})`;
+      } else {
+        trashBtn.style.display = 'none';
+      }
+
+      const tabs = [
+        { id: 'all', label: `全部 (${vData.skills.length})` },
+        { id: 'healthy', label: `同步正常 (${vData.skills.length - brokenTotal})` },
+        { id: 'broken', label: `异常待修复 (${brokenTotal})` }
+      ];
+      document.getElementById('v-filters').innerHTML = tabs.map(t => `
+        <button class="filter-pill ${filter === t.id ? 'active' : ''}" onclick="filter='${t.id}';render()">${t.label}</button>
+      `).join('');
+
+      const q = (document.getElementById('v-search').value || '').trim().toLowerCase();
+      const list = vData.skills.filter(sk => {
+        if (filter === 'healthy' && sk.hasBroken) return false;
+        if (filter === 'broken' && !sk.hasBroken) return false;
+        if (q && !sk.slug.toLowerCase().includes(q) && !(sk.desc || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('v-list').innerHTML = list.length ? list.map(sk => {
+        const chips = vData.harnesses.map(h => {
+          const st = sk.links[h.id];
+          if (st === 'host') {
+            return `<span class="h-chip on" title="统一库即当前工具目录">🏠 ${esc(h.name)}</span>`;
+          }
+          if (st === 'ok') {
+            return `<button class="h-chip on" title="点击取消该工具的软链" onclick="toggleLink('${esc(sk.slug)}','${h.id}')">🔗 ${esc(h.name)}</button>`;
+          }
+          if (st === 'broken' || st === 'shadow') {
+            const lbl = st === 'broken' ? '断链 · 点此修复' : '存在独立同名副本 · 点此替换软链';
+            return `<button class="h-chip badge-warn" style="border-color:transparent" onclick="toggleLink('${esc(sk.slug)}','${h.id}')">⚠ ${esc(h.name)} (${lbl})</button>`;
+          }
+          return `<button class="h-chip" title="点击挂载软链至 ${esc(h.name)}" onclick="toggleLink('${esc(sk.slug)}','${h.id}')">+ ${esc(h.name)}</button>`;
+        }).join('');
+
+        return `
+          <div class="card" style="padding:20px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+            <div style="flex:1;min-width:240px">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px">
+                <span class="mono" style="font-size:15px;font-weight:600">${esc(sk.slug)}</span>
+                <span class="badge ${sk.hasBroken ? 'badge-warn' : 'badge-ok'}">${sk.hasBroken ? '存在异常连接' : '软链正常'}</span>
+                <span style="font-size:12px;color:var(--muted)">更新于 ${esc(sk.updatedAt)} · ${sk.fileCount} 个文件${sk.snapshotCount > 0 ? ` · ${sk.snapshotCount} 个历史快照` : ''}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${esc(sk.desc || '无描述')}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <a href="/vault-edit.html?slug=${encodeURIComponent(sk.slug)}" class="btn-primary" style="padding:8px 16px;font-size:12.5px">编辑 / 更新</a>
+              <button class="btn-outline" style="padding:8px 14px;font-size:12.5px" onclick="openDeleteModal('${esc(sk.slug)}')">删除</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `
+        <div class="card" style="padding:64px 24px;text-align:center">
+          <div style="font-size:15px;font-weight:600;margin-bottom:8px">
+            ${vData.skills.length === 0 ? '你的统一技能库目前还是空的' : '没有匹配的 Skill'}
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:20px">
+            ${vData.skills.length === 0 ? '可以先运行「技能库初始化」把各 AI 工具现有的 Skill 导入进来，或直接点击右上角新建。' : '请尝试调整筛选条件或搜索词。'}
+          </div>
+          ${vData.skills.length === 0 ? '<a href="/scan.html" class="btn-primary">开始技能库初始化 →</a>' : ''}
+        </div>
+      `;
+    }
+
+    loadVault();
+  </script>
+</body>
+</html>

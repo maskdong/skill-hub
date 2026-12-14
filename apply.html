@@ -99,8 +99,8 @@
               </div>
             ` : ''}
             <div style="display:flex;justify-content:center;gap:12px">
-              <a href="/scan.html" class="btn-outline">查看最新全局概览</a>
-              <a href="/organize.html" class="btn-primary">继续调整 Skill</a>
+              <a href="/vault.html" class="btn-primary">进入「我的技能库」日常管理 →</a>
+              <a href="/organize.html" class="btn-outline">继续调整导入项</a>
             </div>
           </div>
         `;
@@ -132,7 +132,7 @@
           <div style="margin-bottom:26px">
             <div class="eyebrow mono">Step 04 · Review & Apply</div>
             <h1 class="page-title">确认变更并创建软链</h1>
-            <p class="page-desc">执行前会自动将原有重复物理目录备份至 <code class="mono">.skillhub-backups/</code> 快照，不会丢失任何本地文件。</p>
+            <p class="page-desc">执行前会自动将原有重复物理目录打包封存至 <code class="mono">~/.skillhub/backups/</code>（.tar.gz 物理隔离，Agent 绝不误读旧版本）。</p>
           </div>
 
           <div class="grid-3" style="margin-bottom:22px">

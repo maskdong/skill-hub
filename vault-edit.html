@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>编辑与更新 Skill · SkillHub</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+    <nav id="top-nav" class="top-nav"></nav>
+
+    <main id="detail-body" class="page-body"></main>
+
+    <footer class="wizard-footer">
+      <a href="/vault.html" class="btn-outline">← 返回我的技能库</a>
+      <span id="backup-hint" style="font-size:12px;color:var(--muted)">历史版本通过 .tar.gz 独立封存，Agent 运行时完全隔离</span>
+    </footer>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    SkillHub.renderNav({ module: 'vault' });
+
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('slug') || '';
+    let detail = null;
+    let activeTab = 'editor'; // 'editor' | 'upgrade' | 'files'
+
+    async function loadDetail() {
+      if (!slug) {
+        window.location.href = '/vault.html';
+        return;
+      }
+      const res = await fetch('/api/vault/detail?slug=' + encodeURIComponent(slug));
+      detail = await res.json();
+      if (!detail.ok) {
+        document.getElementById('detail-body').innerHTML = `
+          <div class="narrow-wrap" style="text-align:center;padding:48px 0">
+            <h2 style="margin-bottom:8px">${SkillHub.escapeHtml(detail.error || '加载失败')}</h2>
+            <a href="/vault.html" class="btn-primary">返回我的技能库</a>
+          </div>
+        `;
+        return;
+      }
+      render();
+    }
+
+    async function saveMd() {
+      const content = document.getElementById('md-textarea').value;
+      const res = await fetch('/api/vault/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: detail.vault, slug, content, note: '在线编辑更新 SKILL.md' })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        detail = out;
+        SkillHub.showToast('✓ 已保存更新，所有已软链工具同步生效');
+        render();
+      } else {
+        SkillHub.showToast(out.error || '保存失败');
+      }
+    }
+
+    async function upgradeFromPath() {
+      const p = (document.getElementById('up-path').value || '').trim();
+      if (!p) {
+        SkillHub.showToast('请输入本地新版目录或压缩包路径');
+        return;
+      }
+      const res = await fetch('/api/vault/upgrade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: detail.vault, slug, sourcePath: p })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        detail = out;
+        SkillHub.showToast('✓ 已覆盖升级，旧版已封存为 .tar.gz 历史快照');
+        render();
+      } else {
+        SkillHub.showToast(out.error || '升级失败');
+      }
+    }
+
+    function triggerFileUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        const res = await fetch('/api/vault/upgrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vault: detail.vault, slug, filename: file.name, base64Data: b64 })
+        });
+        const out = await res.json();
+        if (out.ok) {
+          detail = out;
+          SkillHub.showToast(`✓ 已通过 ${file.name} 完成升级，旧版已自动封存`);
+          render();
+        } else {
+          SkillHub.showToast(out.error || '上传升级失败');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function rollbackTo(snapId) {
+      const res = await fetch('/api/vault/rollback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: detail.vault, slug, snapshotId: snapId })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        detail = out;
+        SkillHub.showToast('✓ 已回滚至所选历史版本');
+        render();
+      } else {
+        SkillHub.showToast(out.error || '回滚失败');
+      }
+    }
+
+    async function toggleHarness(hid) {
+      const h = detail.harnesses.find(x => x.id === hid);
+      if (h && h.isVaultHost) {
+        SkillHub.showToast(`${h.name} 即当前技能库实体目录，默认生效`);
+        return;
+      }
+      const res = await fetch('/api/vault/toggle-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vault: detail.vault, slug, harnessId: hid })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        detail.skill.links = out.links;
+        SkillHub.showToast('软链挂载状态已更新');
+        render();
+      }
+    }
+
+    function render() {
+      const esc = SkillHub.escapeHtml;
+      const sk = detail.skill;
+      document.getElementById('backup-hint').textContent =
+        `隔离历史快照位置：${detail.backupHome}/${sk.slug}/*.tar.gz（不在任何 Agent 扫描目录内）`;
+
+      const activeLinks = Object.values(sk.links).filter(v => v === 'ok' || v === 'host').length;
+
+      const tabs = [
+        { id: 'editor', label: `在线编辑 ${sk.mdFilename}` },
+        { id: 'upgrade', label: `覆盖升级 & 历史版本 (${sk.history.length})` },
+        { id: 'files', label: `软链挂载 & 目录文件 (${sk.files.length})` }
+      ].map(t => `
+        <button class="${activeTab === t.id ? 'btn-primary' : 'btn-outline'}" style="padding:8px 16px;font-size:12.5px"
+          onclick="activeTab='${t.id}';render()">${esc(t.label)}</button>
+      `).join('');
+
+      let bodyHtml = '';
+      if (activeTab === 'editor') {
+        bodyHtml = `
+          <div class="card" style="padding:22px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:12px;color:var(--muted)">
+              <span class="mono">${esc(detail.vault)}/${esc(sk.slug)}/${esc(sk.mdFilename)}</span>
+              <span>点击保存后，${activeLinks} 个挂载工具立即同步最新内容</span>
+            </div>
+            <textarea id="md-textarea" class="editor-area mono">${esc(sk.mdContent)}</textarea>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px">
+              <span style="font-size:12px;color:var(--muted)">若内容有改动，保存前会自动封存一份旧版 <code class="mono">.tar.gz</code> 快照</span>
+              <button class="btn-primary" onclick="saveMd()">保存修改</button>
+            </div>
+          </div>
+        `;
+      } else if (activeTab === 'upgrade') {
+        const histHtml = sk.history.length ? sk.history.map(h => `
+          <div style="padding:13px 0;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="mono" style="font-size:13px;font-weight:600">${esc(h.createdAt)}</span>
+                <span class="badge mono">${esc(h.archive)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(h.note || '')}</div>
+            </div>
+            <button class="btn-outline" style="padding:6px 14px;font-size:12px" onclick="rollbackTo('${esc(h.id)}')">回滚到此版本</button>
+          </div>
+        `).join('') : `
+          <div style="padding:32px 0;text-align:center;color:var(--muted);font-size:12.5px">
+            暂无历史快照（每次在线编辑保存或覆盖升级时会自动在此生成隔离归档）
+          </div>
+        `;
+
+        bodyHtml = `
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card" style="padding:22px">
+              <div style="font-size:14px;font-weight:600;margin-bottom:6px">上传压缩包或指定本地新版目录覆盖升级</div>
+              <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted)">
+                支持上传 <code class="mono">.zip</code> / <code class="mono">.tar.gz</code> / <code class="mono">SKILL.md</code>，或直接填写本地新版文件夹路径；升级前当前版本会自动封存至下方历史列表。
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <label class="btn-primary" style="padding:8px 16px;font-size:12.5px;cursor:pointer">
+                  <span>选择压缩包 / SKILL.md 上传升级</span>
+                  <input type="file" accept=".zip,.gz,.tgz,.md" style="display:none" onchange="triggerFileUpload(this)" />
+                </label>
+                <span style="color:var(--muted);font-size:12px">或</span>
+                <input id="up-path" class="input mono" style="flex:1;min-width:220px" type="text" placeholder="输入本地新版目录或压缩包路径 (如 ~/Downloads/new-skill)..." />
+                <button class="btn-outline" onclick="upgradeFromPath()">按路径覆盖升级</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:22px">
+              <div style="font-size:13px;font-weight:600;margin-bottom:6px">隔离历史版本快照 (${sk.history.length})</div>
+              <div>${histHtml}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const linkRows = detail.harnesses.map(h => {
+          const st = sk.links[h.id];
+          let badge = '<span class="badge">未挂载 (点击启用)</span>';
+          if (st === 'host') badge = '<span class="badge badge-ok">🏠 实体所在目录</span>';
+          else if (st === 'ok') badge = '<span class="badge badge-ok">✓ 软链正常 (点击卸载)</span>';
+          else if (st === 'broken') badge = '<span class="badge badge-warn">⚠ 断链 (点击修复)</span>';
+          else if (st === 'shadow') badge = '<span class="badge badge-warn">⚠ 存在独立副本 (点击替换为软链)</span>';
+
+          return `
+            <div class="card card-selectable" style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px"
+              onclick="toggleHarness('${h.id}')">
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:600">${esc(h.name)}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(h.dir)}/${esc(sk.slug)}</div>
+              </div>
+              ${badge}
+            </div>
+          `;
+        }).join('');
+
+        const fileRows = sk.files.map(f => `
+          <div style="padding:9px 12px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;font-size:12px">
+            <span class="mono">${esc(f.path)}</span>
+            <span class="mono" style="color:var(--muted)">${f.size} B</span>
+          </div>
+        `).join('');
+
+        bodyHtml = `
+          <div class="grid-2">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;font-weight:600;color:var(--muted)">各工具软链挂载开关</div>
+              ${linkRows}
+            </div>
+            <div class="card" style="padding:20px">
+              <div style="font-size:13px;font-weight:600;margin-bottom:12px">当前 Skill 目录文件 (${sk.files.length})</div>
+              <div style="display:flex;flex-direction:column;gap:6px">${fileRows}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('detail-body').innerHTML = `
+        <div style="max-width:880px;margin:0 auto">
+          <div style="margin-bottom:22px">
+            <a href="/vault.html" style="font-size:12.5px;color:var(--muted)">← 返回我的技能库</a>
+            <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-top:6px">
+              <h1 class="page-title mono" style="margin:0">${esc(sk.slug)}</h1>
+              <span style="font-size:12.5px;color:var(--muted)">最后修改：${esc(sk.updatedAt)}</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">${tabs}</div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    loadDetail();
+  </script>
+</body>
+</html>
