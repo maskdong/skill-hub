@@ -137,7 +137,7 @@
             onclick="toggleDefault('${h.id}')">
             <div style="min-width:0">
               <div style="font-size:13.5px;font-weight:600">${esc(h.name)}</div>
-              <div class="mono" style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(h.dir)}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);word-break:break-all">${esc(h.dir)}</div>
             </div>
             <span style="width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:${on ? 'var(--primary)' : 'transparent'};color:${on ? 'var(--primary-fg)' : 'transparent'};border:1px solid ${on ? 'var(--primary)' : 'var(--border-hover)'}">✓</span>
           </div>

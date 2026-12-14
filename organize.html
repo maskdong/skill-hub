@@ -41,12 +41,12 @@
 
         <!-- Right Column: Unified Vault -->
         <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-            <div style="display:flex;align-items:baseline;gap:8px;min-width:0">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;min-width:0">
               <span style="font-size:14px;font-weight:600">全局统一库 (<span id="right-cnt" class="mono">0</span>)</span>
-              <span id="vault-tag" class="mono" style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis"></span>
+              <span id="vault-tag" class="mono" style="font-size:12px;color:var(--muted);word-break:break-all"></span>
             </div>
-            <button id="btn-clear" class="filter-pill" style="display:none" onclick="moveAllLeft()">全部移出</button>
+            <button id="btn-clear" class="filter-pill" style="display:none;flex-shrink:0" onclick="moveAllLeft()">全部移出</button>
           </div>
 
           <div id="right-zone" class="vault-dropzone" style="display:flex;flex-direction:column;gap:10px"
@@ -195,18 +195,18 @@
 
       document.getElementById('left-zone').innerHTML = leftList.length ? leftList.map(it => `
         <div class="skill-item" draggable="true" ondragstart="onDragStart(event, '${esc(it.slug)}')">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0">
-              <span style="color:var(--faint);font-size:13px" title="按住可拖拽">⠿</span>
-              <span class="mono" style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.slug)}</span>
-              <span class="badge ${it.cat === 'custom' ? 'badge-custom' : ''}">${SkillHub.catLabel(it.cat)}</span>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;flex:1">
+              <span style="color:var(--faint);font-size:13px;flex-shrink:0" title="按住可拖拽">⠿</span>
+              <span class="mono" style="font-size:13px;font-weight:600;word-break:break-all">${esc(it.slug)}</span>
+              <span class="badge ${it.cat === 'custom' ? 'badge-custom' : ''}" style="flex-shrink:0">${SkillHub.catLabel(it.cat)}</span>
             </div>
-            <button class="mini-action" onclick="moveSkill('${esc(it.slug)}', true)">移入 →</button>
+            <button class="mini-action" style="flex-shrink:0" onclick="moveSkill('${esc(it.slug)}', true)">移入 →</button>
           </div>
-          <div style="font-size:12px;color:var(--muted);padding-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          <div class="clamp-2" style="font-size:12px;color:var(--muted);padding-left:18px;line-height:1.5">
             ${esc(it.desc || '无描述')}
           </div>
-          <div style="font-size:11.5px;color:var(--muted);opacity:0.8;padding-left:18px;margin-top:3px">
+          <div style="font-size:11.5px;color:var(--muted);opacity:0.8;padding-left:18px;margin-top:4px;word-break:break-word">
             当前位于：${esc(it.foundIn.map(hName).join('、') || draft.vault)}
           </div>
         </div>
@@ -240,13 +240,13 @@
 
         return `
           <div class="skill-item" draggable="true" ondragstart="onDragStart(event, '${esc(it.slug)}')">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                <span style="color:var(--faint);font-size:13px">⠿</span>
-                <span class="mono" style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.slug)}</span>
-                ${it.inVault ? '<span class="badge badge-ok">已在库中</span>' : ''}
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex:1">
+                <span style="color:var(--faint);font-size:13px;flex-shrink:0">⠿</span>
+                <span class="mono" style="font-size:13px;font-weight:600;word-break:break-all">${esc(it.slug)}</span>
+                ${it.inVault ? '<span class="badge badge-ok" style="flex-shrink:0">已在库中</span>' : ''}
               </div>
-              <button class="filter-pill" onclick="moveSkill('${esc(it.slug)}', false)">← 移出</button>
+              <button class="filter-pill" style="flex-shrink:0" onclick="moveSkill('${esc(it.slug)}', false)">← 移出</button>
             </div>
             ${conflictBar}
             <div style="display:flex;flex-wrap:wrap;gap:6px;padding-left:18px;margin-top:10px">

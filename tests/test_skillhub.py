@@ -285,6 +285,12 @@ class TestSkillHubV2(unittest.TestCase):
             self.assertEqual(c, 200, f"Route {route} returned {c}")
             self.assertGreater(len(b), 100)
 
+        css_text = (REPO_ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+        self.assertNotIn("1fr 1fr", css_text, "Grid tracks must use minmax(0, 1fr) to prevent horizontal overflow")
+        self.assertIn("minmax(0, 1fr)", css_text)
+        org_html = (REPO_ROOT / "organize.html").read_text(encoding="utf-8")
+        self.assertNotIn("white-space:nowrap", org_html)
+
         node = shutil.which("node")
         if not node:
             self.skipTest("node binary not found")
