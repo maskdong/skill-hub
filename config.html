@@ -49,22 +49,22 @@
 
     const PRESETS = [
       {
-        mode: '~/.agents/skills',
-        badge: '推荐',
-        title: '通用中立目录 (~/.agents/skills)',
-        desc: '不耦合任何单一工具，结构干净清晰，最适合初始化为独立 Git 仓库长期维护。'
+        mode: '~/.gemini/config/skills',
+        badge: '推荐 · 全端兼容',
+        title: 'Antigravity 原生目录 (~/.gemini/config/skills)',
+        desc: '实体直接存放在 Antigravity 配置目录（避免软链逃逸触发系统安全边界拦截），反向软链给 Claude Code / Codex / Baidu-CX，四端 100% 畅通。'
       },
       {
-        mode: '~/.gemini/config/skills',
-        badge: '沙箱友好',
-        title: 'Antigravity 配置目录 (~/.gemini/config/skills)',
-        desc: '实体直接存放在 Antigravity 原生目录内（沙箱执行附带脚本免额外授权），同时反向软链给 Claude 与 Codex。'
+        mode: '~/agent-skills',
+        badge: '普通目录',
+        title: '通用非隐藏目录 (~/agent-skills)',
+        desc: '如果你不使用 Antigravity，可用普通非隐藏目录存放实体，Finder 可直接浏览且便于 Git 备份。'
       },
       {
         mode: 'custom',
         badge: '自定义',
         title: '自定义本地文件夹路径',
-        desc: '例如存放在 ~/personal_code/my-skills 或个人云同步目录下。'
+        desc: '例如存放在 ~/personal_code/my-skills 或个人云同步目录下（不建议使用其他隐藏目录）。'
       }
     ];
 

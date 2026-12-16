@@ -189,7 +189,7 @@
       };
     });
 
-    const presetPaths = ['~/.agents/skills', '~/.gemini/config/skills'];
+    const presetPaths = ['~/.gemini/config/skills', '~/agent-skills'];
     const presetMode = presetPaths.includes(data.vault) ? data.vault : 'custom';
     const customVault = presetMode === 'custom' ? data.vault : ((draft && draft.customVault) || '~/personal_code/my-skills');
 

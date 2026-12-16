@@ -84,7 +84,7 @@ def load_saved_config() -> dict:
                 return json.loads(cand.read_text(encoding="utf-8"))
             except Exception:
                 pass
-    return {"vault": "~/.agents/skills"}
+    return {"vault": "~/.gemini/config/skills"}
 
 
 def save_config(cfg: dict) -> None:
@@ -517,7 +517,7 @@ def scan_all(vault_str: str) -> dict:
 
 
 def plan_or_apply(payload: dict) -> dict:
-    vault_str = payload.get("vault") or "~/.agents/skills"
+    vault_str = payload.get("vault") or "~/.gemini/config/skills"
     dry_run = bool(payload.get("dryRun", True))
     req_items = payload.get("items") or []
 
@@ -834,7 +834,7 @@ def get_vault_skill_detail(vault_str: str, slug: str) -> dict:
 
 
 def vault_create_skill(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     desc = str(payload.get("desc", "")).strip() or "自定义全局 Skill"
     content = payload.get("content")
@@ -871,7 +871,7 @@ def vault_create_skill(payload: dict) -> dict:
 
 
 def vault_save_md(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     content = payload.get("content")
     note = str(payload.get("note", "")).strip() or "在线编辑保存前快照"
@@ -966,7 +966,7 @@ def _extract_uploaded_or_local_source(source_path_str: str = "", filename: str =
 
 
 def vault_upgrade_skill(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     source_path = str(payload.get("sourcePath", "")).strip()
     filename = str(payload.get("filename", "")).strip()
@@ -996,7 +996,7 @@ def vault_upgrade_skill(payload: dict) -> dict:
 
 
 def vault_rollback_skill(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     snap_id = str(payload.get("snapshotId", "")).strip()
 
@@ -1016,7 +1016,7 @@ def vault_rollback_skill(payload: dict) -> dict:
 
 
 def vault_toggle_link(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     hid = str(payload.get("harnessId", "")).strip()
     enable = payload.get("enable")  # bool or None (toggle)
@@ -1058,7 +1058,7 @@ def vault_toggle_link(payload: dict) -> dict:
 
 
 def vault_repair_links(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     target_slug = str(payload.get("slug", "")).strip()
     vault_dir = expand_path(vault_str)
     repaired = 0
@@ -1084,7 +1084,7 @@ def vault_repair_links(payload: dict) -> dict:
 
 
 def vault_delete_skill(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     slug = str(payload.get("slug", "")).strip()
     mode = str(payload.get("mode", "trash")).strip()  # "trash" | "unmanage"
 
@@ -1123,7 +1123,7 @@ def vault_delete_skill(payload: dict) -> dict:
 
 
 def vault_restore_trash(payload: dict) -> dict:
-    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.agents/skills")
+    vault_str = payload.get("vault") or load_saved_config().get("vault", "~/.gemini/config/skills")
     trash_id = str(payload.get("trashId", "")).strip()
     if not trash_id or "/" in trash_id or ".." in trash_id:
         return {"ok": False, "error": "非法回收站记录 ID"}
@@ -1223,7 +1223,7 @@ class SkillHubHandler(BaseHTTPRequestHandler):
             return
 
         qs = urllib.parse.parse_qs(parsed.query)
-        default_vault = load_saved_config().get("vault", "~/.agents/skills")
+        default_vault = load_saved_config().get("vault", "~/.gemini/config/skills")
         vault = (qs.get("vault") or [default_vault])[0]
 
         if parsed.path == "/api/scan":

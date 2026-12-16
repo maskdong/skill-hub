@@ -15,7 +15,7 @@
         <!-- Header -->
         <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px">
           <div>
-            <div id="v-path-eyebrow" class="eyebrow mono">~/.agents/skills</div>
+            <div id="v-path-eyebrow" class="eyebrow mono">~/.gemini/config/skills</div>
             <h1 class="page-title">我的技能库</h1>
             <p class="page-desc">在此编辑、升级或启停任意 Skill，所有已挂载软链的 AI 工具均实时同步生效。</p>
           </div>
@@ -53,7 +53,7 @@
   <script>
     SkillHub.renderNav({ module: 'vault' });
 
-    let vData = { vault: '~/.agents/skills', harnesses: [], skills: [], trash: [] };
+    let vData = { vault: '~/.gemini/config/skills', harnesses: [], skills: [], trash: [] };
     let filter = 'all';
 
     async function loadVault() {
